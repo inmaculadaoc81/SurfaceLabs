@@ -1,5 +1,6 @@
 const nodemailer=require("./_correo.js");
 const clean=(v,m=3000)=>String(v??"").replace(/[<>]/g,"").trim().slice(0,m);
+const EMAIL_RE=/^[^\s@"(),:;<>[\]\\]+@[^\s@"(),:;<>[\]\\]+\.[a-z]{2,}$/i;
 
 module.exports=async(req,res)=>{
   const env=["SMTP_HOST","SMTP_PORT","SMTP_USER","SMTP_PASS","CONTACT_EMAIL"];
@@ -25,6 +26,10 @@ module.exports=async(req,res)=>{
     }
 
     const d=req.body||{};
+    if(clean(d.website)) return res.status(200).json({ok:true});
+    const ts=Number(d.ts);
+    if(!ts||Date.now()-ts<2000) return res.status(200).json({ok:true});
+
     const nombre=clean(d.nombre,120);
     const telefono=clean(d.telefono,50);
     const email=clean(d.email,160);
@@ -33,6 +38,9 @@ module.exports=async(req,res)=>{
 
     if(!nombre||!telefono||!email||!equipo||!mensaje){
       return res.status(400).json({ok:false,code:"INVALID_FORM_DATA"});
+    }
+    if(!EMAIL_RE.test(email)){
+      return res.status(400).json({ok:false,code:"INVALID_EMAIL"});
     }
 
     const port=Number(process.env.SMTP_PORT||465);
